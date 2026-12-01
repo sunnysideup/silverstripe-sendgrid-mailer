@@ -18,11 +18,6 @@ use Swift_Mime_SimpleMessage;
 class SendGridTransport implements Swift_Transport
 {
     /**
-     * @var SendGrid
-     */
-    private $client;
-
-    /**
      * @var bool
      */
     private $started = false;
@@ -37,13 +32,9 @@ class SendGridTransport implements Swift_Transport
      *
      * @throws Swift_DependencyException
      */
-    public function __construct(SendGrid $client, ?Swift_Events_EventDispatcher $eventDispatcher = null)
+    public function __construct(private readonly SendGrid $client, ?Swift_Events_EventDispatcher $eventDispatcher = null)
     {
-        $this->client = $client;
-        if (null === $eventDispatcher) {
-            $eventDispatcher = Swift_DependencyContainer::getInstance()->lookup('transport.eventdispatcher');
-        }
-
+        $eventDispatcher ??= Swift_DependencyContainer::getInstance()->lookup('transport.eventdispatcher');
         $this->eventDispatcher = $eventDispatcher;
     }
 
@@ -94,10 +85,9 @@ class SendGridTransport implements Swift_Transport
         $email = new Mail();
 
         $from = $message->getFrom();
-        reset($from);
 
         if($from){
-            $email->setFrom(key($from), current($from));
+            $email->setFrom(array_key_first($from), current($from));
         }else{
             // Get default from address
             if (!$from = Environment::getEnv('SENDGRID_DEFAULT_FROM_EMAIL')) {
@@ -124,7 +114,7 @@ class SendGridTransport implements Swift_Transport
         if ($replyTo = $message->getReplyTo()) {
             $emails = array_keys($replyTo);
             $names = array_values($replyTo);
-            if (! empty($emails)) {
+            if ($emails !== []) {
                 $email->setReplyTo($emails[0], $names[0] ?? null);
             }
         }
